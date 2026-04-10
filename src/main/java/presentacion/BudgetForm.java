@@ -1,5 +1,6 @@
 package presentacion;
 
+import infraestructura.ui.BudgetController;
 import aplicacion.BudgetService;
 import aplicacion.IBudgetRepository;
 import dominio.Categoria;

@@ -1,4 +1,4 @@
-package presentacion;
+package infraestructura.ui;
 
 import aplicacion.BudgetService;
 import dominio.Categoria;
