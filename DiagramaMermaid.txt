@@ -1,0 +1,112 @@
+classDiagram
+    direction TB
+
+    %% ==================== DOMAIN LAYER ====================
+    class Presupuesto {
+        -List~Transaccion~ transacciones
+        +calcularSaldo() Double
+        +agregarTransaccion(Transaccion t) void
+    }
+
+    class Transaccion {
+        <<abstract>>
+        -Long id
+        -String descripcion
+        -Double monto
+        -LocalDate fecha
+        -Categoria categoria
+        +calcularImpacto() Double*
+        +getTipo() String*
+    }
+
+    class Ingreso {
+        +calcularImpacto() Double
+        +getTipo() String
+    }
+
+    class Egreso {
+        +calcularImpacto() Double
+        +getTipo() String
+    }
+
+    class Transferencia {
+        -String cuentaOrigen
+        -String cuentaDestino
+        +calcularImpacto() Double
+        +getTipo() String
+        +getCuentaOrigen() String
+        +getCuentaDestino() String
+    }
+
+    class Categoria {
+        -Long id
+        -String nombre
+        +getId() Long
+        +getNombre() String
+        +setNombre(String nombre) void
+    }
+
+    %% ==================== APPLICATION LAYER ====================
+    class BudgetService {
+        -IBudgetRepository repository
+        +registrarMovimiento(Transaccion t) void
+        +calcularSaldoTotal() Double
+        +obtenerHistorialCompleto() List~Transaccion~
+        +filtrarPorTipo(String tipo) List~Transaccion~
+        +filtrarPorCategoria(Categoria categoria) List~Transaccion~
+    }
+
+    class IBudgetRepository {
+        <<interface>>
+        +guardar(Transaccion t) void
+        +obtenerTodas() List~Transaccion~
+        +obtenerPorTipo(String tipo) List~Transaccion~
+        +obtenerPorCategoria(Categoria categoria) List~Transaccion~
+        +getSaldoActual() Double
+    }
+
+    %% ==================== INFRASTRUCTURE LAYER ====================
+    class MySQLBudgetRepository {
+        -Connection conn
+        +guardar(Transaccion t) void
+        +obtenerTodas() List~Transaccion~
+        +obtenerPorTipo(String tipo) List~Transaccion~
+        +obtenerPorCategoria(Categoria categoria) List~Transaccion~
+        +getSaldoActual() Double
+        -mapRow(ResultSet rs) Transaccion
+    }
+
+    class BudgetController {
+        -BudgetService service
+        +ejecutarRegistro(String desc, Double monto, LocalDate fecha, String tipo, Categoria categoria, String cuentaOrigen, String cuentaDestino) String
+        +obtenerHistorial() List~Transaccion~
+        +obtenerHistorialFiltrado(String tipo, Categoria categoria) List~Transaccion~
+        +obtenerSaldoActual() Double
+    }
+
+    class DatabaseConnection {
+        <<Singleton>>
+        -Connection instance
+        -Dotenv dotenv
+        +getInstance() Connection
+    }
+
+    class TransactionFactory {
+        <<utility>>
+        +create(String tipo, String descripcion, Double monto, LocalDate fecha, Categoria categoria, String cuentaOrigen, String cuentaDestino) Transaccion
+    }
+
+    %% ==================== RELACIONES ====================
+    Presupuesto *--> Transaccion : contiene
+    Transaccion <|-- Ingreso
+    Transaccion <|-- Egreso
+    Transaccion <|-- Transferencia
+    Transaccion --> Categoria : usa
+    
+    BudgetService --> IBudgetRepository : usa
+    IBudgetRepository <|.. MySQLBudgetRepository : implementa
+    MySQLBudgetRepository --> DatabaseConnection : usa
+    MySQLBudgetRepository ..> TransactionFactory : usa
+    
+    BudgetController --> BudgetService : usa
+    TransactionFactory ..> Transaccion : crea
